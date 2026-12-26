@@ -174,11 +174,19 @@
          //var evtSrc = new EventSource("/subscribe");
          const evtSrc = new EventSource('/stream')
 
+         $(function() {
+            $("#myTextarea").dxTextArea({
+                maxLength: 200
+            });
+        });
+
          evtSrc.onmessage = function(e) {
              var $textarea = $('#myTextarea');
              $textarea.scrollTop($textarea[0].scrollHeight);
+             
 
-             console.log(e.data);
+             //console.log(e.data);
+             
              //$("#myTextarea").append(e.data + "\n");
              
              //eventOutputContainer.innerHTML = e.data;
@@ -246,7 +254,7 @@
 
              if (MyObject.message_type == "motorcontroller_info") {
                  var motorcontroller_info = MyObject.message_value; //JSON object
-                 $("#myTextarea").append("FOUND MOTORCONTROLLER_INFO\n")
+                 //$("#myTextarea").append("FOUND MOTORCONTROLLER_INFO\n")
                 // $("#myTextarea").append("INFO1: " + JSON.stringify(motorcontroller_info) + "\n")
                  //$("#trainstatus").text(train_status_info);
                  
@@ -549,7 +557,7 @@
 	<br>
 
 	<p>
-	<textarea id="myTextarea" wrap="hard" rows=20 cols=100>Welcome to the Train Controller &#13;&#10</textarea>
+	<textarea id="myTextarea" wrap="hard" rows=20 cols=100 maxlength="1000">Welcome to the Train Controller &#13;&#10</textarea>
 
 	<p>
 	<!-- <div style="background:#98bf21;height:100px;width:100px;position:absolute;"> -->
