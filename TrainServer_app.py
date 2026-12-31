@@ -53,11 +53,9 @@ shutdown_event = asyncio.Event()
 
 
 # Constants
-LOOP = 1
-TROLLEY = 2
-ALTERNATING = 3
-ON = 1
-OFF = 0
+VALID_COMMANDS = ['lights', 'power', 'mode']
+
+
 
 RABBITMQ_URL = "amqp://guest:guest@localhost:5672/"
 
@@ -66,14 +64,7 @@ message_queue = asyncio.Queue(maxsize=5)  #internal message queue
 STATUS_QUEUE = "train_status_queue"
 COMMAND_QUEUE = "train_command_queue"
 
-'''
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)    
 
-logger = logging.getLogger(__name__)
-'''
 
 
 async def queue_exists(
@@ -416,27 +407,38 @@ async def read_item(request: Request):
     return templates.TemplateResponse(request=request, name="jq2.html", context=context)
 
 
+
+@app.post("/power/{power_state}/")
+async def toggle_power(
+    power_state: str,          # Recognized as a Path parameter
+):
+    if power_state == "ON":
+        logger.info("Power ON")
+        await command_wrapper("power", "on")
+    elif power_state == "OFF":
+        logger.info("Power OFF")
+        await command_wrapper("power", "off")
+    else:
+        logger.error("ERROR in toggle_power")
+        return "ERROR in toggle_power"
+            
+    return "OK"
+    
+
+
 @app.post("/lights/{light_state}/")
-async def create_user_item(
+async def toggle_lights(
     light_state: str,          # Recognized as a Path parameter
 ):
     if light_state == "ON":
-            logger.info("Lights ON")
-            #lights_function("ON")
-            #relaycontroller_wrapper('1', 'ON')
-            await command_wrapper("lights", "on")
-            #update_state_object(lights=1)
+        logger.info("Lights ON")
+        await command_wrapper("lights", "on")
     elif light_state == "OFF":
         logger.info("Lights OFF")
-        #lights_function("OFF")
-        #relaycontroller_wrapper('1', 'OFF')
         await command_wrapper("lights", "off")
-        #update_state_object(lights=0)
     else:
-        logger.error("ERROR")
-        return "ERROR"
-        
-    logger.debug("Back in lights!")
+        logger.error("ERROR in toggle_lights")
+        return "ERROR in toggle_lights"
             
     return "OK"
 
@@ -456,12 +458,21 @@ async def command_wrapper(mycommand, value=None) -> None:
     
     logger.debug(f"Command_json: {command_json}")
     
+    if mycommand not in VALID_COMMANDS:  #don't process unknown commands!
+        logger.error(f"Invalid Command: {command_json}") 
+        return
+    
+    msg_type = str(mycommand)
+    '''    
     if mycommand == "status":
         msg_type = "relay_status"
     elif mycommand == "all_relays_off":
         msg_type = "all_relays_off"
+    elif mycommand == "lights":
+        msg_type = "lights"
     else:
         msg_type = "other"
+    '''
         
     #connect to rabbitmq and get response
     command_connection = await aio_pika.connect_robust("amqp://guest:guest@localhost/")
